@@ -19,6 +19,11 @@ dependencies = [
   "mcp>=2.0",
   "httpx>=0.27",
   "pydantic>=2.7",
+  # Both arrive with mcp already; declared explicitly because `console` imports
+  # them directly, and depending on someone else's transitive deps is how a
+  # working install breaks on an unrelated upgrade.
+  "starlette>=0.37",
+  "uvicorn>=0.30",
 ]
 
 [project.optional-dependencies]
@@ -37,6 +42,11 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/entra_mcp"]
+
+# The console page and the demo tenant ship inside the wheel: `uvx entra-mcp
+# console` has to work from a fresh install, with no checkout on disk.
+[tool.hatch.build.targets.wheel.force-include]
+"src/entra_mcp/console.html" = "entra_mcp/console.html"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

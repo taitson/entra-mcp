@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>entra-mcp console</title>
+<style>
+  :root {
+    --ground:#FAFAF8; --surface:#FFFFFF; --sunken:#F1F0EC;
+    --ink:#141A24; --muted:#5C6273; --faint:#8B8F9C;
+    --accent:#4C3F92; --accent-bg:#EDEAF8;
+    --ok:#1F7A5C; --ok-bg:#E4F1EB;
+    --warn:#A8442A; --warn-bg:#F8E9E3;
+    --rule:#E2E1DC;
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground:#12131A; --surface:#1B1D26; --sunken:#232633;
+      --ink:#E8E8EE; --muted:#9195A6; --faint:#6E7284;
+      --accent:#9A8FE8; --accent-bg:#221E3A;
+      --ok:#4FB08C; --ok-bg:#16302A;
+      --warn:#D97A5C; --warn-bg:#33201A;
+      --rule:#2A2C38;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55}
+  a{color:var(--accent)}
+
+  header{border-bottom:1px solid var(--rule);background:var(--surface);padding:1rem 1.5rem;
+         display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+  header h1{font-family:var(--mono);font-size:1rem;font-weight:500;margin:0;letter-spacing:-.01em}
+  header .sub{color:var(--faint);font-size:.85rem;margin:0}
+  .spacer{flex:1}
+  .chip{font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;
+        padding:.25rem .55rem;border-radius:2px;border:1px solid var(--rule);white-space:nowrap}
+  .chip.demo{color:var(--accent);background:var(--accent-bg);border-color:var(--accent)}
+  .chip.live{color:var(--warn);background:var(--warn-bg);border-color:var(--warn)}
+  .chip.ok{color:var(--ok);background:var(--ok-bg);border-color:var(--ok)}
+
+  main{max-width:76rem;margin:0 auto;padding:1.5rem;display:grid;gap:1.5rem;grid-template-columns:1fr}
+  @media(min-width:60rem){main{grid-template-columns:22rem 1fr}}
+
+  .card{background:var(--surface);border:1px solid var(--rule);border-radius:3px;overflow:hidden}
+  .card h2{font-size:.72rem;font-family:var(--mono);letter-spacing:.12em;text-transform:uppercase;
+           color:var(--faint);margin:0;padding:.85rem 1rem;border-bottom:1px solid var(--rule);font-weight:500}
+  .card .body{padding:1rem}
+
+  /* ---- tool list ---- */
+  .tool{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--rule);
+        padding:.85rem 1rem;cursor:pointer;font:inherit;color:inherit}
+  .tool:last-child{border-bottom:0}
+  .tool:hover{background:var(--sunken)}
+  .tool[aria-current="true"]{background:var(--accent-bg);box-shadow:inset 3px 0 0 var(--accent)}
+  .tool .n{font-family:var(--mono);font-size:.82rem;display:block}
+  .tool .s{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.4rem}
+  .scope{font-family:var(--mono);font-size:.64rem;color:var(--muted);background:var(--sunken);
+         padding:.1rem .35rem;border-radius:2px}
+  .scope.excess{color:var(--warn);background:var(--warn-bg)}
+  .scope.missing{color:var(--warn);background:var(--warn-bg);text-decoration:line-through}
+
+  /* ---- permission panel ---- */
+  .verdict{padding:1rem;border-left:3px solid var(--rule);background:var(--sunken);border-radius:2px;font-size:.9rem}
+  .verdict.good{border-left-color:var(--ok);background:var(--ok-bg)}
+  .verdict.bad{border-left-color:var(--warn);background:var(--warn-bg)}
+  .verdict strong{display:block;margin-bottom:.3rem}
+  .verdict p{margin:.35rem 0 0;color:var(--muted)}
+  .verdict code{font-family:var(--mono);font-size:.8rem}
+
+  /* ---- form ---- */
+  .field{margin-bottom:.9rem}
+  .field label{display:block;font-family:var(--mono);font-size:.7rem;letter-spacing:.06em;
+               text-transform:uppercase;color:var(--faint);margin-bottom:.3rem}
+  .field .hint{color:var(--muted);font-size:.82rem;margin:.3rem 0 0}
+  input[type=text],input[type=number]{width:100%;padding:.5rem .6rem;font-family:var(--mono);font-size:.85rem;
+    background:var(--ground);color:var(--ink);border:1px solid var(--rule);border-radius:2px}
+  input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .check{display:flex;align-items:center;gap:.5rem}
+  .check input{accent-color:var(--accent)}
+  .check label{margin:0;text-transform:none;letter-spacing:0;font-family:var(--sans);
+               font-size:.88rem;color:var(--ink)}
+
+  button.run{font-family:var(--mono);font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;
+    background:var(--accent);color:#fff;border:0;border-radius:2px;padding:.6rem 1.1rem;cursor:pointer}
+  button.run:hover{filter:brightness(1.1)}
+  button.run:disabled{opacity:.5;cursor:default}
+  @media (prefers-color-scheme: dark){button.run{color:#12131A}}
+
+  pre{margin:0;background:var(--sunken);padding:1rem;border-radius:2px;overflow:auto;
+      font-family:var(--mono);font-size:.78rem;line-height:1.55;max-height:26rem}
+  pre.error{background:var(--warn-bg);color:var(--warn)}
+
+  .desc{color:var(--muted);font-size:.9rem;margin:0 0 1rem;white-space:pre-line}
+
+  /* ---- trail ---- */
+  table{width:100%;border-collapse:collapse;font-size:.8rem}
+  th{text-align:left;font-family:var(--mono);font-size:.64rem;letter-spacing:.1em;text-transform:uppercase;
+     color:var(--faint);font-weight:500;padding:.4rem 1rem;border-bottom:1px solid var(--rule)}
+  td{padding:.4rem 1rem;border-bottom:1px solid var(--rule);font-family:var(--mono);font-size:.75rem}
+  tr:last-child td{border-bottom:0}
+  td.ok{color:var(--ok)} td.err{color:var(--warn)}
+  .empty{padding:1rem;color:var(--faint);font-size:.85rem}
+
+  footer{max-width:76rem;margin:0 auto;padding:0 1.5rem 3rem;color:var(--faint);font-size:.82rem}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>entra-mcp console</h1>
+    <p class="sub">Every tool, and the Graph permission it costs you.</p>
+  </div>
+  <div class="spacer"></div>
+  <span class="chip" id="mode">…</span>
+</header>
+
+<main>
+  <div>
+    <div class="card" style="margin-bottom:1.5rem">
+      <h2>Tools</h2>
+      <div id="tools"><div class="empty">Loading…</div></div>
+    </div>
+
+    <div class="card">
+      <h2>Permissions</h2>
+      <div class="body" id="permissions"><div class="empty">Loading…</div></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card" style="margin-bottom:1.5rem">
+      <h2 id="formTitle">Select a tool</h2>
+      <div class="body" id="form">
+        <p class="desc">Pick a tool on the left to run it.</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:1.5rem">
+      <h2>Result</h2>
+      <div class="body"><pre id="result">—</pre></div>
+    </div>
+
+    <div class="card">
+      <h2>Audit trail</h2>
+      <div id="trail"><div class="empty">No calls yet. Every tool call appends a line here.</div></div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  Local console, no authentication — bound to 127.0.0.1 and meant for one operator on one machine.
+  The audit trail records what was asked and a summary of what came back, never the response body.
+</footer>
+
+<script>
+"use strict";
+
+let STATE = null;
+let CURRENT = null;
+
+const $ = (id) => document.getElementById(id);
+
+async function load() {
+  const res = await fetch("/api/state");
+  STATE = await res.json();
+  renderMode();
+  renderTools();
+  renderPermissions();
+  refreshTrail();
+}
+
+function renderMode() {
+  const chip = $("mode");
+  chip.textContent = STATE.mode === "live" ? "live tenant" : "demo tenant";
+  chip.className = "chip " + (STATE.mode === "live" ? "live" : "demo");
+  chip.title = STATE.mode === "live"
+    ? "Answers come from a real Microsoft 365 tenant."
+    : "Answers come from a fictional 25-person tenant. Nothing here is real.";
+}
+
+function scopeClass(scope) {
+  const p = STATE.privilege;
+  if (!p) return "scope";
+  if (p.missing.includes(scope)) return "scope missing";
+  return "scope";
+}
+
+function renderTools() {
+  const host = $("tools");
+  host.innerHTML = "";
+  STATE.tools.forEach((tool) => {
+    const btn = document.createElement("button");
+    btn.className = "tool";
+    btn.type = "button";
+    btn.setAttribute("aria-current", "false");
+    btn.innerHTML =
+      `<span class="n">${tool.name}</span>` +
+      `<span class="s">${tool.scopes.map((s) => `<span class="${scopeClass(s)}">${s}</span>`).join("")}</span>`;
+    btn.addEventListener("click", () => select(tool));
+    host.appendChild(btn);
+  });
+}
+
+function renderPermissions() {
+  const host = $("permissions");
+  const p = STATE.privilege;
+  const required = STATE.required.map((s) => `<span class="scope">${s}</span>`).join(" ");
+
+  if (!p) {
+    host.innerHTML =
+      `<div class="verdict"><strong>Nothing to audit in demo mode</strong>` +
+      `<p>There is no credential here, so no comparison is possible. Run ` +
+      `<code>entra-mcp console --live</code> to audit a real app registration.</p></div>` +
+      `<p class="field" style="margin-top:1rem"><label>Required by the enabled tools</label>${required}</p>`;
+    return;
+  }
+
+  if (!p.usable) {
+    host.innerHTML =
+      `<div class="verdict bad"><strong>Missing permission</strong>` +
+      `<p>The app lacks ${p.missing.length} permission(s) the enabled tools need. ` +
+      `Add them as Application permissions and grant admin consent.</p>` +
+      `<p>${p.missing.map((s) => `<span class="scope missing">${s}</span>`).join(" ")}</p></div>`;
+    return;
+  }
+
+  if (p.excess.length) {
+    host.innerHTML =
+      `<div class="verdict bad"><strong>Over-permissioned</strong>` +
+      `<p>The credential holds ${p.excess.length} permission(s) no enabled tool uses. ` +
+      `That is standing authority nothing here will ever exercise.</p>` +
+      `<p>${p.excess.map((s) => `<span class="scope excess">${s}</span>`).join(" ")}</p></div>`;
+    return;
+  }
+
+  host.innerHTML =
+    `<div class="verdict good"><strong>Least privilege holds</strong>` +
+    `<p>The credential grants exactly what the enabled tools declare, and nothing more.</p>` +
+    `<p>${required}</p></div>`;
+}
+
+function select(tool) {
+  CURRENT = tool;
+  document.querySelectorAll(".tool").forEach((b) =>
+    b.setAttribute("aria-current", String(b.querySelector(".n").textContent === tool.name))
+  );
+
+  $("formTitle").textContent = tool.title;
+  const props = (tool.schema && tool.schema.properties) || {};
+  const fields = Object.entries(props).map(([name, spec]) => {
+    const label = `<label for="f_${name}">${name}</label>`;
+    const hint = spec.description ? `<p class="hint">${spec.description}</p>` : "";
+
+    if (spec.type === "boolean") {
+      const checked = spec.default ? "checked" : "";
+      return `<div class="field"><div class="check">
+        <input type="checkbox" id="f_${name}" data-name="${name}" data-kind="boolean" ${checked}>
+        <label for="f_${name}">${name}</label></div>${hint}</div>`;
+    }
+    if (spec.type === "integer" || spec.type === "number") {
+      const d = spec.default !== undefined ? `value="${spec.default}"` : "";
+      const min = spec.minimum !== undefined ? `min="${spec.minimum}"` : "";
+      const max = spec.maximum !== undefined ? `max="${spec.maximum}"` : "";
+      return `<div class="field">${label}
+        <input type="number" id="f_${name}" data-name="${name}" data-kind="number" ${d} ${min} ${max}>${hint}</div>`;
+    }
+    const d = spec.default !== undefined && spec.default !== null ? `value="${spec.default}"` : "";
+    return `<div class="field">${label}
+      <input type="text" id="f_${name}" data-name="${name}" data-kind="string" ${d}>${hint}</div>`;
+  });
+
+  $("form").innerHTML =
+    `<p class="desc">${tool.description}</p>` +
+    (fields.length ? fields.join("") : `<p class="desc">This tool takes no arguments.</p>`) +
+    `<button class="run" type="button" id="run">Run</button>`;
+
+  $("run").addEventListener("click", run);
+  $("result").textContent = "—";
+  $("result").className = "";
+}
+
+function collect() {
+  const args = {};
+  document.querySelectorAll("#form [data-name]").forEach((el) => {
+    const name = el.dataset.name;
+    if (el.dataset.kind === "boolean") { args[name] = el.checked; return; }
+    if (el.value === "") return;                       // let the server default apply
+    args[name] = el.dataset.kind === "number" ? Number(el.value) : el.value;
+  });
+  return args;
+}
+
+async function run() {
+  const button = $("run");
+  const out = $("result");
+  button.disabled = true;
+  out.className = "";
+  out.textContent = "Running…";
+
+  try {
+    const res = await fetch("/api/call", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tool: CURRENT.name, arguments: collect() }),
+    });
+    const body = await res.json();
+    if (body.error) {
+      out.className = "error";
+      out.textContent = body.error;
+    } else {
+      out.textContent = JSON.stringify(body.result, null, 2);
+    }
+  } catch (err) {
+    out.className = "error";
+    out.textContent = String(err);
+  } finally {
+    button.disabled = false;
+    refreshTrail();
+  }
+}
+
+async function refreshTrail() {
+  const res = await fetch("/api/trail");
+  const { entries } = await res.json();
+  const host = $("trail");
+
+  if (!entries.length) {
+    host.innerHTML = `<div class="empty">No calls yet. Every tool call appends a line here.</div>`;
+    return;
+  }
+
+  const rows = entries.map((e) => {
+    const summary = e.summary ? Object.entries(e.summary).map(([k, v]) => `${k}=${v}`).join(" ") : "";
+    return `<tr>
+      <td>${e.at.slice(11, 19)}</td>
+      <td>${e.tool}</td>
+      <td class="${e.outcome === "ok" ? "ok" : "err"}">${e.outcome}</td>
+      <td>${e.durationMs}ms</td>
+      <td>${summary || (e.error || "").slice(0, 60)}</td>
+    </tr>`;
+  });
+
+  host.innerHTML =
+    `<table><thead><tr><th>Time</th><th>Tool</th><th>Outcome</th><th>Took</th><th>Summary</th></tr></thead>` +
+    `<tbody>${rows.join("")}</tbody></table>`;
+}
+
+load();
+</script>
+</body>
+</html>

@@ -147,6 +147,31 @@ Every response is tagged `"mode": "demo"` or `"mode": "live"`. An agent that can
 
 ---
 
+## The console
+
+```bash
+entra-mcp console
+```
+
+Opens on `http://127.0.0.1:8765`. No tenant, no credentials, no MCP client — the fastest way to see what the server does.
+
+It is not an admin dashboard, and adding one would put this project in a crowded category it has no business competing in. It is the README's argument on a screen: every tool beside the Graph permission it declares, the union your app registration should hold, and — with `--live` — what the credential *actually* holds and where the two disagree.
+
+- **Tools**, each showing the permissions it costs you
+- **Permissions**, with the verdict: least privilege holds, over-permissioned, or missing a scope. In demo mode it says there is nothing to audit rather than showing a green tick it has not earned.
+- **Run any tool**, with a form built from its schema
+- **The audit trail**, live, so you can watch what a call records — and confirm it does not record the directory
+
+```bash
+entra-mcp console --live --port 9000
+```
+
+The same startup audit as `serve`: an over-permissioned credential refuses to open the console too.
+
+> The console has **no authentication** and binds to `127.0.0.1`. It is a local tool for one operator on one machine. Binding it elsewhere with `--host` exposes an unauthenticated view of your directory, and the server says so when you try.
+
+---
+
 ## Audit trail
 
 ```bash
@@ -195,7 +220,7 @@ uv venv && uv pip install -e ".[dev]"
 uv run pytest
 ```
 
-79 tests, all of them without a tenant, credentials or network access.
+99 tests, all of them without a tenant, credentials or network access.
 
 On Windows, see Troubleshooting above before running `pytest` directly.
 
@@ -204,6 +229,7 @@ Layout:
 ```
 src/entra_mcp/
   scopes.py    permission declarations, one per tool
+  console.py   the local page — Starlette, no new dependency
   audit.py     reads the token's roles claim and compares it to the above
   graph.py     one client interface, two backends (fixture and live HTTP)
   tools.py     tool logic — plain functions, no MCP imports
@@ -245,7 +271,7 @@ Permissions were added to the app registration but admin consent was never grant
 
 **v0.1** — the four read tools, demo mode, tests. *(done)*
 
-**v0.2** — startup privilege audit; JSONL audit trail that summarises rather than copies. *(you are here)*
+**v0.2** — startup privilege audit; JSONL audit trail that summarises rather than copies; the local console. *(you are here)*
 
 **v0.3** — `entra_list_devices` (Intune compliance state), `entra_list_group_members`, `entra_get_signin_activity`.
 

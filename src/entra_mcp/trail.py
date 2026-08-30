@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import json
 import os
+from collections import deque
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -91,10 +92,14 @@ class AuditTrail:
     a file somewhere is a surprise, and this one may run on an operator's laptop.
     """
 
-    def __init__(self, path: str | os.PathLike[str] | None) -> None:
+    def __init__(self, path: str | os.PathLike[str] | None, *, keep: int = 100) -> None:
         self.path = Path(path) if path else None
         if self.path:
             self.path.parent.mkdir(parents=True, exist_ok=True)
+        # The console reads the trail without touching the file: it may not be
+        # configured at all, and tailing a log to render a page would make the
+        # UI depend on a feature that is off by default.
+        self.recent: deque[dict[str, Any]] = deque(maxlen=keep)
 
     @property
     def enabled(self) -> bool:
@@ -129,6 +134,8 @@ class AuditTrail:
             line["summary"] = summary
         if error:
             line["error"] = error[:300]
+
+        self.recent.append(line)
 
         if self.path:
             try:

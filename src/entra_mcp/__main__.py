@@ -3,6 +3,7 @@
     entra-mcp serve --demo                 fictional Contoso tenant, no credentials
     entra-mcp serve --live                 a real tenant, credentials from .env
     entra-mcp serve --live --allow-excess  start even if the app is over-permissioned
+    entra-mcp console                      a local page showing the permission model
     entra-mcp scopes                       print the Graph permissions the tools require
 
 ``scopes`` exists so the app registration can be built from the code rather
@@ -18,7 +19,13 @@ import asyncio
 import os
 import sys
 
-from .audit import TokenUnreadable, audit_privileges, decode_roles, format_report
+from .audit import (
+    PrivilegeReport,
+    TokenUnreadable,
+    audit_privileges,
+    decode_roles,
+    format_report,
+)
 from .graph import FixtureGraph, GraphClient, GraphError, LiveGraph
 from .scopes import REGISTRY, required_scopes
 from .server import configure, mcp
@@ -64,8 +71,8 @@ def _print_scopes() -> None:
     )
 
 
-async def _check_privileges(client: LiveGraph, *, allow_excess: bool) -> bool:
-    """Audit the credential before serving. Returns True when it is safe to start.
+async def _privilege_report(client: LiveGraph) -> PrivilegeReport | None:
+    """Audit the credential. None means the audit could not run at all.
 
     Runs before the first tool call on purpose. An over-permissioned credential
     discovered after the server has been answering questions for a week is a
@@ -75,7 +82,7 @@ async def _check_privileges(client: LiveGraph, *, allow_excess: bool) -> bool:
         token = await client.access_token()
     except GraphError as exc:
         print(f"error: {exc}", file=sys.stderr)
-        return False
+        raise
 
     try:
         granted = decode_roles(token)
@@ -84,10 +91,22 @@ async def _check_privileges(client: LiveGraph, *, allow_excess: bool) -> bool:
         # the audit cannot run, not that the credential is wrong, and blocking
         # a working server over a claim-format surprise would be its own bug.
         print(f"  ! privilege audit skipped: {exc}", file=sys.stderr)
-        print("    The server will start; verify the app registration by hand.", file=sys.stderr)
+        print("    Starting anyway; verify the app registration by hand.", file=sys.stderr)
+        return None
+
+    return audit_privileges(granted)
+
+
+async def _check_privileges(client: LiveGraph, *, allow_excess: bool) -> bool:
+    """Returns True when it is safe to start serving."""
+    try:
+        report = await _privilege_report(client)
+    except GraphError:
+        return False
+
+    if report is None:
         return True
 
-    report = audit_privileges(granted)
     print(format_report(report, allow_excess=allow_excess), file=sys.stderr)
     print("", file=sys.stderr)
 
@@ -109,6 +128,42 @@ def _build_client(live: bool) -> tuple[GraphClient, str]:
         ),
         "live",
     )
+
+
+def _run_console(args: argparse.Namespace) -> int:
+    """Serve the console. Same startup audit as `serve`, same refusal."""
+    import uvicorn
+
+    from .console import create_app
+
+    try:
+        client, mode = _build_client(bool(args.live))
+    except GraphError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+    report = None
+    if args.live:
+        assert isinstance(client, LiveGraph)
+        report = asyncio.run(_privilege_report(client))
+        if report is not None:
+            print(format_report(report, allow_excess=args.allow_excess), file=sys.stderr)
+            print("", file=sys.stderr)
+            if not report.usable or not (report.ok or args.allow_excess):
+                return 3
+
+    configure(client, mode, AuditTrail(args.audit_trail))
+
+    if args.host != "127.0.0.1":
+        print(
+            f"  ! binding to {args.host}: the console has no authentication and will "
+            "expose an unauthenticated view of your directory to anyone who can reach it.",
+            file=sys.stderr,
+        )
+
+    print(f"entra-mcp console → http://{args.host}:{args.port}  ({mode} mode)", file=sys.stderr)
+    uvicorn.run(create_app(mode, report), host=args.host, port=args.port, log_level="warning")
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -139,6 +194,24 @@ def main(argv: list[str] | None = None) -> int:
         help="append one JSONL line per tool call to PATH (also ENTRA_AUDIT_TRAIL)",
     )
 
+    console = sub.add_parser(
+        "console", help="serve a local page showing the tools and the permission model"
+    )
+    console_backend = console.add_mutually_exclusive_group()
+    console_backend.add_argument("--demo", action="store_true", help="fictional tenant (default)")
+    console_backend.add_argument("--live", action="store_true", help="a real tenant, from .env")
+    console.add_argument("--allow-excess", action="store_true", help="see `serve --allow-excess`")
+    console.add_argument(
+        "--audit-trail", metavar="PATH", default=os.environ.get("ENTRA_AUDIT_TRAIL")
+    )
+    console.add_argument("--port", type=int, default=8765, help="default 8765")
+    console.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="default 127.0.0.1 — the console has no authentication, so binding it "
+        "anywhere else exposes an unauthenticated view of your directory",
+    )
+
     sub.add_parser("scopes", help="print the Graph permissions the tools require")
 
     args = parser.parse_args(argv)
@@ -146,6 +219,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "scopes":
         _print_scopes()
         return 0
+
+    if args.command == "console":
+        return _run_console(args)
 
     # No subcommand serves demo mode: the first thing anyone runs should work.
     live = bool(getattr(args, "live", False))
