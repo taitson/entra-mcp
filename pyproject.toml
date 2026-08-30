@@ -1,6 +1,6 @@
 [project]
 name = "entra-mcp"
-version = "0.1.0"
+version = "0.2.0"
 description = "An MCP server for Microsoft 365 and Entra ID that enforces least privilege on itself."
 readme = "README.md"
 requires-python = ">=3.11"

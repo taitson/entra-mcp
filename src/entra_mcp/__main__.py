@@ -1,26 +1,28 @@
 """Command line entry point.
 
-Two commands:
-
-    entra-mcp serve --demo     run against the fictional Contoso tenant
-    entra-mcp serve --live     run against a real tenant, credentials from .env
-    entra-mcp scopes           print the Graph permissions the tools require
+    entra-mcp serve --demo                 fictional Contoso tenant, no credentials
+    entra-mcp serve --live                 a real tenant, credentials from .env
+    entra-mcp serve --live --allow-excess  start even if the app is over-permissioned
+    entra-mcp scopes                       print the Graph permissions the tools require
 
 ``scopes`` exists so the app registration can be built from the code rather
-than guessed at. Copy its output into the Azure portal and the registration
-holds exactly what the server uses, which is the state the v0.2 startup audit
-will enforce.
+than guessed at. In ``--live`` the server then checks the other direction:
+before serving anything it reads the permissions the credential actually holds
+and refuses to start when they exceed what the enabled tools use.
 """
 
 from __future__ import annotations
 
 import argparse
+import asyncio
 import os
 import sys
 
-from .graph import FixtureGraph, GraphError, LiveGraph
+from .audit import TokenUnreadable, audit_privileges, decode_roles, format_report
+from .graph import FixtureGraph, GraphClient, GraphError, LiveGraph
 from .scopes import REGISTRY, required_scopes
 from .server import configure, mcp
+from .trail import AuditTrail
 
 
 def _load_dotenv(path: str = ".env") -> None:
@@ -62,7 +64,39 @@ def _print_scopes() -> None:
     )
 
 
-def _build_client(live: bool):
+async def _check_privileges(client: LiveGraph, *, allow_excess: bool) -> bool:
+    """Audit the credential before serving. Returns True when it is safe to start.
+
+    Runs before the first tool call on purpose. An over-permissioned credential
+    discovered after the server has been answering questions for a week is a
+    finding; discovered at startup it is a two-minute fix in the portal.
+    """
+    try:
+        token = await client.access_token()
+    except GraphError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return False
+
+    try:
+        granted = decode_roles(token)
+    except TokenUnreadable as exc:
+        # Degrade to a warning rather than refusing: an unreadable token means
+        # the audit cannot run, not that the credential is wrong, and blocking
+        # a working server over a claim-format surprise would be its own bug.
+        print(f"  ! privilege audit skipped: {exc}", file=sys.stderr)
+        print("    The server will start; verify the app registration by hand.", file=sys.stderr)
+        return True
+
+    report = audit_privileges(granted)
+    print(format_report(report, allow_excess=allow_excess), file=sys.stderr)
+    print("", file=sys.stderr)
+
+    if not report.usable:
+        return False
+    return report.ok or allow_excess
+
+
+def _build_client(live: bool) -> tuple[GraphClient, str]:
     if not live:
         return FixtureGraph(), "demo"
 
@@ -93,6 +127,17 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="serve a real tenant using ENTRA_TENANT_ID / ENTRA_CLIENT_ID / ENTRA_CLIENT_SECRET",
     )
+    serve.add_argument(
+        "--allow-excess",
+        action="store_true",
+        help="start even when the app registration holds more permission than the tools need",
+    )
+    serve.add_argument(
+        "--audit-trail",
+        metavar="PATH",
+        default=os.environ.get("ENTRA_AUDIT_TRAIL"),
+        help="append one JSONL line per tool call to PATH (also ENTRA_AUDIT_TRAIL)",
+    )
 
     sub.add_parser("scopes", help="print the Graph permissions the tools require")
 
@@ -104,6 +149,8 @@ def main(argv: list[str] | None = None) -> int:
 
     # No subcommand serves demo mode: the first thing anyone runs should work.
     live = bool(getattr(args, "live", False))
+    allow_excess = bool(getattr(args, "allow_excess", False))
+    trail_path = getattr(args, "audit_trail", None)
 
     try:
         client, mode = _build_client(live)
@@ -111,13 +158,23 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
-    configure(client, mode)
+    if live:
+        assert isinstance(client, LiveGraph)
+        if not asyncio.run(_check_privileges(client, allow_excess=allow_excess)):
+            return 3
+
+    trail = AuditTrail(trail_path)
+    configure(client, mode, trail)
+
     if mode == "demo":
         print(
             "entra-mcp: demo mode — fictional Contoso tenant, 25 accounts. "
             "Use --live for a real tenant.",
             file=sys.stderr,
         )
+    if trail.enabled:
+        print(f"entra-mcp: audit trail → {trail.path}", file=sys.stderr)
+
     mcp.run()
     return 0
 

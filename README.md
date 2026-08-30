@@ -1,5 +1,9 @@
 # entra-mcp
 
+[![CI](https://github.com/taitson/entra-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/taitson/entra-mcp/actions/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/downloads/)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
+
 An MCP server that gives an AI agent read access to Microsoft 365 — and refuses to run with more permission than its own tools require.
 
 ```bash
@@ -26,7 +30,7 @@ FIND_STALE_ACCOUNTS = declare(
 )
 ```
 
-From that, two things follow. `entra-mcp scopes` prints exactly what to grant, so the app registration is built from the code rather than guessed at. And the startup audit (v0.2) decodes the token, reads the permissions actually granted, and refuses to start when the app holds more than the enabled tools need:
+From that, two things follow. `entra-mcp scopes` prints exactly what to grant, so the app registration is built from the code rather than guessed at. And on `--live` the server checks the other direction before serving anything: it reads the `roles` claim of its own access token — the permissions actually granted and consented — and refuses to start when the app holds more than the enabled tools need.
 
 ```
 $ entra-mcp serve --live
@@ -39,8 +43,11 @@ $ entra-mcp serve --live
       · Directory.ReadWrite.All  (no enabled tool requires it)
       · Mail.Send                (no enabled tool requires it)
 
-  Remove them from the app registration, or pass --allow-excess.
+  Remove them from the app registration, or pass --allow-excess
+  to start regardless (the permission stays granted either way).
 ```
+
+A missing permission is reported separately and cannot be waived at all — over-permissioned is a governance problem, under-permissioned is a broken server.
 
 A permission no enabled tool declares is not convenience. It is standing authority that nothing in the running process will ever exercise, and that an attacker who reaches the credential inherits in full.
 
@@ -140,6 +147,28 @@ Every response is tagged `"mode": "demo"` or `"mode": "live"`. An agent that can
 
 ---
 
+## Audit trail
+
+```bash
+entra-mcp serve --live --audit-trail ./entra-mcp.jsonl
+```
+
+One JSON line per tool call:
+
+```json
+{"at":"2026-08-30T16:12:04+00:00","tool":"entra_find_stale_accounts","mode":"live",
+ "arguments":{"days":90,"licensed_only":true},"outcome":"ok","durationMs":412,
+ "summary":{"accountsFound":6,"reclaimableSeats":9}}
+```
+
+"Who told the agent to disable that account?" is the question that stops agent adoption in any organisation with a compliance function. This is what makes the answer *"here is the line"*.
+
+**What it deliberately does not record: the response body.** A single `entra_list_users` reply carries names, job titles and licence assignments for the whole tenant; writing that on every call would turn an audit log into a shadow copy of the directory, sitting outside every access control that protects the real one. The line records what was *asked* and a summary of what came back — enough to reconstruct behaviour, not enough to be a breach on its own.
+
+Argument values are truncated, and any argument whose name looks like a credential is masked. Off unless a path is given; `ENTRA_AUDIT_TRAIL` works too.
+
+---
+
 ## Use it with Claude Desktop
 
 ```json
@@ -166,27 +195,59 @@ uv venv && uv pip install -e ".[dev]"
 uv run pytest
 ```
 
-The whole suite runs without a tenant, credentials or network access.
+79 tests, all of them without a tenant, credentials or network access.
+
+On Windows, see Troubleshooting above before running `pytest` directly.
 
 Layout:
 
 ```
 src/entra_mcp/
-  scopes.py    permission declarations and the audit primitives
+  scopes.py    permission declarations, one per tool
+  audit.py     reads the token's roles claim and compares it to the above
   graph.py     one client interface, two backends (fixture and live HTTP)
   tools.py     tool logic — plain functions, no MCP imports
-  server.py    MCP wiring: validate, call, serialise
+  trail.py     the audit trail, and what it refuses to write
+  server.py    MCP wiring: call, record, serialise
 ```
 
 `tools.py` never imports the MCP SDK, and `graph.py` never imports `tools.py`. That is what keeps the logic testable without a transport and the backends swappable without touching the tools.
 
 ---
 
+## Troubleshooting
+
+**Windows: `foi bloqueado pela política do Device Guard` / "blocked by your organization"**
+
+Smart App Control, on by default in fresh Windows 11 installs, blocks freshly created unsigned executables — which is exactly what `pip` writes into `Scripts\`. The message mentions "your organization" even when no organisation is involved.
+
+Call the module instead of the shim:
+
+```
+python -m pytest -q
+python -m entra_mcp scopes
+python -m entra_mcp serve --demo
+```
+
+`python.exe` is signed and allowed; the generated `.exe` wrappers are not. Do not turn Smart App Control off to work around this — it cannot be re-enabled without reinstalling Windows.
+
+**`AuditLog.Read.All` works but `entra_find_stale_accounts` returns nothing useful**
+
+`signInActivity` requires Microsoft Entra ID P1 or higher. Without it the field does not exist in Graph at all. The tool says so rather than returning an empty list that reads like "everyone is active".
+
+**The server starts but every tool returns a 403**
+
+Permissions were added to the app registration but admin consent was never granted. In the portal, the API permissions page shows a warning triangle until it is.
+
+---
+
 ## Roadmap
 
-**v0.1** — the four read tools, demo mode, tests, this README. *(you are here)*
+**v0.1** — the four read tools, demo mode, tests. *(done)*
 
-**v0.2** — startup privilege audit; JSONL audit trail with sensitive values redacted; `entra_list_devices`, `entra_list_group_members`, `entra_get_signin_activity`.
+**v0.2** — startup privilege audit; JSONL audit trail that summarises rather than copies. *(you are here)*
+
+**v0.3** — `entra_list_devices` (Intune compliance state), `entra_list_group_members`, `entra_get_signin_activity`.
 
 **v1.0** — write tier behind per-tool opt-in with dry-run; an evaluation harness that checks the agent picks the right tool *and* that the guardrails hold when it does not; Docker image; PyPI.
 

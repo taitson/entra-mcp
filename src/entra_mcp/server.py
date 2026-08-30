@@ -14,6 +14,7 @@ gratuitous wrapper object in it is a paper cut on every call.
 from __future__ import annotations
 
 import json
+import time
 from typing import Annotated, Any
 
 from mcp.server.mcpserver import MCPServer
@@ -22,18 +23,26 @@ from pydantic import Field
 
 from . import tools
 from .graph import GraphClient, GraphError
+from .trail import AuditTrail, summarise
 
-mcp = MCPServer("entra_mcp", version="0.1.0")
+mcp = MCPServer("entra_mcp", version="0.2.0")
 
 #: Set once at startup by ``configure()``. Module-level because the tool
 #: functions are registered at import time and have nowhere else to reach.
 _client: GraphClient | None = None
 _mode: str = "demo"
+_trail: AuditTrail = AuditTrail(None)
 
 
-def configure(client: GraphClient, mode: str) -> None:
-    global _client, _mode
+def configure(client: GraphClient, mode: str, trail: AuditTrail | None = None) -> None:
+    global _client, _mode, _trail
     _client, _mode = client, mode
+    _trail = trail if trail is not None else AuditTrail(None)
+
+
+def trail() -> AuditTrail:
+    """The configured trail. Exposed for tests and for the CLI to report on."""
+    return _trail
 
 
 def _graph() -> GraphClient:
@@ -72,6 +81,42 @@ def _render_error(exc: GraphError) -> str:
         indent=2,
         ensure_ascii=False,
     )
+
+
+async def _run(tool_name: str, arguments: dict[str, Any], coro) -> str:
+    """Run one tool call, then record it.
+
+    Every tool goes through here so the trail cannot be forgotten on a new one:
+    adding a tool without an audit line would mean not calling the only
+    function that produces a result.
+    """
+    started = time.perf_counter()
+
+    def elapsed_ms() -> int:
+        return int((time.perf_counter() - started) * 1000)
+
+    try:
+        payload = await coro
+    except GraphError as exc:
+        _trail.record(
+            tool=tool_name,
+            arguments=arguments,
+            mode=_mode,
+            duration_ms=elapsed_ms(),
+            outcome="error",
+            error=str(exc).split("\n\n")[0],
+        )
+        return _render_error(exc)
+
+    _trail.record(
+        tool=tool_name,
+        arguments=arguments,
+        mode=_mode,
+        duration_ms=elapsed_ms(),
+        outcome="ok",
+        summary=summarise(payload),
+    )
+    return _render(payload)
 
 
 def _read_only(title: str) -> ToolAnnotations:
@@ -118,18 +163,23 @@ async def entra_list_users(
 
     Requires the Graph application permission User.Read.All.
     """
-    try:
-        return _render(
-            await tools.list_users(
-                _graph(),
-                department=department,
-                enabled_only=enabled_only,
-                limit=limit,
-                offset=offset,
-            )
-        )
-    except GraphError as exc:
-        return _render_error(exc)
+    args = {
+        "department": department,
+        "enabled_only": enabled_only,
+        "limit": limit,
+        "offset": offset,
+    }
+    return await _run(
+        "entra_list_users",
+        args,
+        tools.list_users(
+            _graph(),
+            department=department,
+            enabled_only=enabled_only,
+            limit=limit,
+            offset=offset,
+        ),
+    )
 
 
 @mcp.tool(name="entra_get_user", annotations=_read_only("Get one user"))
@@ -149,10 +199,7 @@ async def entra_get_user(
 
     Requires User.Read.All and Directory.Read.All.
     """
-    try:
-        return _render(await tools.get_user(_graph(), user))
-    except GraphError as exc:
-        return _render_error(exc)
+    return await _run("entra_get_user", {"user": user}, tools.get_user(_graph(), user))
 
 
 @mcp.tool(
@@ -168,10 +215,7 @@ async def entra_get_license_usage() -> str:
 
     Requires Organization.Read.All.
     """
-    try:
-        return _render(await tools.get_license_usage(_graph()))
-    except GraphError as exc:
-        return _render_error(exc)
+    return await _run("entra_get_license_usage", {}, tools.get_license_usage(_graph()))
 
 
 @mcp.tool(
@@ -214,17 +258,21 @@ async def entra_find_stale_accounts(
     Microsoft Entra ID P1 or higher on the tenant; without it, Graph does not
     expose this data at all and the tool will say so.
     """
-    try:
-        return _render(
-            await tools.find_stale_accounts(
-                _graph(),
-                days=days,
-                licensed_only=licensed_only,
-                include_never_signed_in=include_never_signed_in,
-            )
-        )
-    except GraphError as exc:
-        return _render_error(exc)
+    args = {
+        "days": days,
+        "licensed_only": licensed_only,
+        "include_never_signed_in": include_never_signed_in,
+    }
+    return await _run(
+        "entra_find_stale_accounts",
+        args,
+        tools.find_stale_accounts(
+            _graph(),
+            days=days,
+            licensed_only=licensed_only,
+            include_never_signed_in=include_never_signed_in,
+        ),
+    )
 
 
-__all__ = ["configure", "mcp"]
+__all__ = ["configure", "mcp", "trail"]
