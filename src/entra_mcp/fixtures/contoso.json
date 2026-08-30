@@ -1,0 +1,510 @@
+{
+  "_readme": [
+    "A fictional 25-person tenant for --demo mode. No real people, no real tenant.",
+    "SKU ids are the genuine Microsoft product GUIDs so the shape matches live Graph.",
+    "lastSignInDaysAgo is relative on purpose: absolute dates would drift, and a fixture",
+    "written today would show every account as stale six months from now."
+  ],
+  "subscribedSkus": [
+    {
+      "skuId": "06ebc4ee-1bb5-47dd-8120-11324bc54e06",
+      "skuPartNumber": "SPE_E5",
+      "displayName": "Microsoft 365 E5",
+      "prepaidUnits": {
+        "enabled": 12,
+        "suspended": 0,
+        "warning": 0
+      },
+      "consumedUnits": 10
+    },
+    {
+      "skuId": "05e9a617-0261-4cee-bb44-138d3ef5d965",
+      "skuPartNumber": "SPE_E3",
+      "displayName": "Microsoft 365 E3",
+      "prepaidUnits": {
+        "enabled": 14,
+        "suspended": 0,
+        "warning": 0
+      },
+      "consumedUnits": 12
+    },
+    {
+      "skuId": "cbdc14ab-d96c-4c30-b9f4-6ada7cdc1d46",
+      "skuPartNumber": "SPB",
+      "displayName": "Microsoft 365 Business Premium",
+      "prepaidUnits": {
+        "enabled": 5,
+        "suspended": 0,
+        "warning": 0
+      },
+      "consumedUnits": 3
+    },
+    {
+      "skuId": "f8a1db68-be16-40ed-86d5-cb42ce701560",
+      "skuPartNumber": "POWER_BI_PRO",
+      "displayName": "Power BI Pro",
+      "prepaidUnits": {
+        "enabled": 8,
+        "suspended": 0,
+        "warning": 0
+      },
+      "consumedUnits": 6
+    },
+    {
+      "skuId": "c5928f49-12ba-48f7-ada3-0d743a3601d5",
+      "skuPartNumber": "VISIOCLIENT",
+      "displayName": "Visio Plan 2",
+      "prepaidUnits": {
+        "enabled": 4,
+        "suspended": 0,
+        "warning": 0
+      },
+      "consumedUnits": 3
+    }
+  ],
+  "users": [
+    {
+      "id": "3f2b1a90-0001-4a11-9c3e-a1b2c3d40001",
+      "displayName": "Adele Vance",
+      "userPrincipalName": "adele.vance@contoso.com",
+      "department": "Finance",
+      "jobTitle": "Financial Controller",
+      "accountEnabled": true,
+      "manager": "Miriam Graves",
+      "groups": [
+        "All Employees",
+        "Finance",
+        "Power BI Authors"
+      ],
+      "skuIds": [
+        "06ebc4ee-1bb5-47dd-8120-11324bc54e06",
+        "f8a1db68-be16-40ed-86d5-cb42ce701560"
+      ],
+      "lastSignInDaysAgo": 0
+    },
+    {
+      "id": "3f2b1a90-0002-4a11-9c3e-a1b2c3d40002",
+      "displayName": "Alex Wilber",
+      "userPrincipalName": "alex.wilber@contoso.com",
+      "department": "Marketing",
+      "jobTitle": "Campaign Manager",
+      "accountEnabled": true,
+      "manager": "Lynne Robbins",
+      "groups": [
+        "All Employees",
+        "Marketing"
+      ],
+      "skuIds": [
+        "05e9a617-0261-4cee-bb44-138d3ef5d965"
+      ],
+      "lastSignInDaysAgo": 1
+    },
+    {
+      "id": "3f2b1a90-0003-4a11-9c3e-a1b2c3d40003",
+      "displayName": "Miriam Graves",
+      "userPrincipalName": "miriam.graves@contoso.com",
+      "department": "Finance",
+      "jobTitle": "Head of Finance",
+      "accountEnabled": true,
+      "manager": null,
+      "groups": [
+        "All Employees",
+        "Finance",
+        "Leadership"
+      ],
+      "skuIds": [
+        "06ebc4ee-1bb5-47dd-8120-11324bc54e06",
+        "f8a1db68-be16-40ed-86d5-cb42ce701560"
+      ],
+      "lastSignInDaysAgo": 0
+    },
+    {
+      "id": "3f2b1a90-0004-4a11-9c3e-a1b2c3d40004",
+      "displayName": "Lynne Robbins",
+      "userPrincipalName": "lynne.robbins@contoso.com",
+      "department": "Marketing",
+      "jobTitle": "Marketing Director",
+      "accountEnabled": true,
+      "manager": null,
+      "groups": [
+        "All Employees",
+        "Marketing",
+        "Leadership"
+      ],
+      "skuIds": [
+        "06ebc4ee-1bb5-47dd-8120-11324bc54e06"
+      ],
+      "lastSignInDaysAgo": 2
+    },
+    {
+      "id": "3f2b1a90-0005-4a11-9c3e-a1b2c3d40005",
+      "displayName": "Isaiah Langer",
+      "userPrincipalName": "isaiah.langer@contoso.com",
+      "department": "Sales",
+      "jobTitle": "Account Executive",
+      "accountEnabled": true,
+      "manager": "Nestor Wilke",
+      "groups": [
+        "All Employees",
+        "Sales"
+      ],
+      "skuIds": [
+        "05e9a617-0261-4cee-bb44-138d3ef5d965"
+      ],
+      "lastSignInDaysAgo": 1
+    },
+    {
+      "id": "3f2b1a90-0006-4a11-9c3e-a1b2c3d40006",
+      "displayName": "Nestor Wilke",
+      "userPrincipalName": "nestor.wilke@contoso.com",
+      "department": "Sales",
+      "jobTitle": "Sales Director",
+      "accountEnabled": true,
+      "manager": null,
+      "groups": [
+        "All Employees",
+        "Sales",
+        "Leadership"
+      ],
+      "skuIds": [
+        "06ebc4ee-1bb5-47dd-8120-11324bc54e06",
+        "c5928f49-12ba-48f7-ada3-0d743a3601d5"
+      ],
+      "lastSignInDaysAgo": 3
+    },
+    {
+      "id": "3f2b1a90-0007-4a11-9c3e-a1b2c3d40007",
+      "displayName": "Pradeep Gupta",
+      "userPrincipalName": "pradeep.gupta@contoso.com",
+      "department": "Engineering",
+      "jobTitle": "Software Engineer",
+      "accountEnabled": true,
+      "manager": "Diego Siciliani",
+      "groups": [
+        "All Employees",
+        "Engineering"
+      ],
+      "skuIds": [
+        "05e9a617-0261-4cee-bb44-138d3ef5d965",
+        "c5928f49-12ba-48f7-ada3-0d743a3601d5"
+      ],
+      "lastSignInDaysAgo": 0
+    },
+    {
+      "id": "3f2b1a90-0008-4a11-9c3e-a1b2c3d40008",
+      "displayName": "Diego Siciliani",
+      "userPrincipalName": "diego.siciliani@contoso.com",
+      "department": "Engineering",
+      "jobTitle": "Engineering Manager",
+      "accountEnabled": true,
+      "manager": null,
+      "groups": [
+        "All Employees",
+        "Engineering",
+        "Leadership"
+      ],
+      "skuIds": [
+        "06ebc4ee-1bb5-47dd-8120-11324bc54e06",
+        "c5928f49-12ba-48f7-ada3-0d743a3601d5"
+      ],
+      "lastSignInDaysAgo": 1
+    },
+    {
+      "id": "3f2b1a90-0009-4a11-9c3e-a1b2c3d40009",
+      "displayName": "Grady Archie",
+      "userPrincipalName": "grady.archie@contoso.com",
+      "department": "Engineering",
+      "jobTitle": "Site Reliability Engineer",
+      "accountEnabled": true,
+      "manager": "Diego Siciliani",
+      "groups": [
+        "All Employees",
+        "Engineering",
+        "On-Call"
+      ],
+      "skuIds": [
+        "05e9a617-0261-4cee-bb44-138d3ef5d965"
+      ],
+      "lastSignInDaysAgo": 0
+    },
+    {
+      "id": "3f2b1a90-0010-4a11-9c3e-a1b2c3d40010",
+      "displayName": "Henrietta Mueller",
+      "userPrincipalName": "henrietta.mueller@contoso.com",
+      "department": "Human Resources",
+      "jobTitle": "HR Business Partner",
+      "accountEnabled": true,
+      "manager": "Patti Fernandez",
+      "groups": [
+        "All Employees",
+        "Human Resources"
+      ],
+      "skuIds": [
+        "cbdc14ab-d96c-4c30-b9f4-6ada7cdc1d46"
+      ],
+      "lastSignInDaysAgo": 4
+    },
+    {
+      "id": "3f2b1a90-0011-4a11-9c3e-a1b2c3d40011",
+      "displayName": "Patti Fernandez",
+      "userPrincipalName": "patti.fernandez@contoso.com",
+      "department": "Human Resources",
+      "jobTitle": "Head of People",
+      "accountEnabled": true,
+      "manager": null,
+      "groups": [
+        "All Employees",
+        "Human Resources",
+        "Leadership"
+      ],
+      "skuIds": [
+        "06ebc4ee-1bb5-47dd-8120-11324bc54e06"
+      ],
+      "lastSignInDaysAgo": 2
+    },
+    {
+      "id": "3f2b1a90-0012-4a11-9c3e-a1b2c3d40012",
+      "displayName": "Johanna Lorenz",
+      "userPrincipalName": "johanna.lorenz@contoso.com",
+      "department": "Operations",
+      "jobTitle": "Operations Analyst",
+      "accountEnabled": true,
+      "manager": "Miriam Graves",
+      "groups": [
+        "All Employees",
+        "Operations",
+        "Power BI Authors"
+      ],
+      "skuIds": [
+        "05e9a617-0261-4cee-bb44-138d3ef5d965",
+        "f8a1db68-be16-40ed-86d5-cb42ce701560"
+      ],
+      "lastSignInDaysAgo": 1
+    },
+    {
+      "id": "3f2b1a90-0013-4a11-9c3e-a1b2c3d40013",
+      "displayName": "Joni Sherman",
+      "userPrincipalName": "joni.sherman@contoso.com",
+      "department": "Operations",
+      "jobTitle": "Facilities Coordinator",
+      "accountEnabled": true,
+      "manager": "Johanna Lorenz",
+      "groups": [
+        "All Employees",
+        "Operations"
+      ],
+      "skuIds": [
+        "cbdc14ab-d96c-4c30-b9f4-6ada7cdc1d46"
+      ],
+      "lastSignInDaysAgo": 6
+    },
+    {
+      "id": "3f2b1a90-0014-4a11-9c3e-a1b2c3d40014",
+      "displayName": "Lidia Holloway",
+      "userPrincipalName": "lidia.holloway@contoso.com",
+      "department": "Sales",
+      "jobTitle": "Account Executive",
+      "accountEnabled": true,
+      "manager": "Nestor Wilke",
+      "groups": [
+        "All Employees",
+        "Sales"
+      ],
+      "skuIds": [
+        "05e9a617-0261-4cee-bb44-138d3ef5d965"
+      ],
+      "lastSignInDaysAgo": 2
+    },
+    {
+      "id": "3f2b1a90-0015-4a11-9c3e-a1b2c3d40015",
+      "displayName": "Megan Bowen",
+      "userPrincipalName": "megan.bowen@contoso.com",
+      "department": "Marketing",
+      "jobTitle": "Content Lead",
+      "accountEnabled": true,
+      "manager": "Lynne Robbins",
+      "groups": [
+        "All Employees",
+        "Marketing"
+      ],
+      "skuIds": [
+        "05e9a617-0261-4cee-bb44-138d3ef5d965"
+      ],
+      "lastSignInDaysAgo": 5
+    },
+    {
+      "id": "3f2b1a90-0016-4a11-9c3e-a1b2c3d40016",
+      "displayName": "Christie Cline",
+      "userPrincipalName": "christie.cline@contoso.com",
+      "department": "Engineering",
+      "jobTitle": "QA Engineer",
+      "accountEnabled": true,
+      "manager": "Diego Siciliani",
+      "groups": [
+        "All Employees",
+        "Engineering"
+      ],
+      "skuIds": [
+        "05e9a617-0261-4cee-bb44-138d3ef5d965"
+      ],
+      "lastSignInDaysAgo": 7
+    },
+    {
+      "id": "3f2b1a90-0017-4a11-9c3e-a1b2c3d40017",
+      "displayName": "Ben Walters",
+      "userPrincipalName": "ben.walters@contoso.com",
+      "department": "Sales",
+      "jobTitle": "Sales Engineer",
+      "accountEnabled": true,
+      "manager": "Nestor Wilke",
+      "groups": [
+        "All Employees",
+        "Sales"
+      ],
+      "skuIds": [
+        "05e9a617-0261-4cee-bb44-138d3ef5d965"
+      ],
+      "lastSignInDaysAgo": 12
+    },
+    {
+      "id": "3f2b1a90-0018-4a11-9c3e-a1b2c3d40018",
+      "displayName": "Debra Berger",
+      "userPrincipalName": "debra.berger@contoso.com",
+      "department": "Marketing",
+      "jobTitle": "Events Manager",
+      "accountEnabled": true,
+      "manager": "Lynne Robbins",
+      "groups": [
+        "All Employees",
+        "Marketing"
+      ],
+      "skuIds": [
+        "cbdc14ab-d96c-4c30-b9f4-6ada7cdc1d46"
+      ],
+      "lastSignInDaysAgo": 21
+    },
+    {
+      "id": "3f2b1a90-0019-4a11-9c3e-a1b2c3d40019",
+      "displayName": "Emily Braun",
+      "userPrincipalName": "emily.braun@contoso.com",
+      "department": "Finance",
+      "jobTitle": "Accounts Payable",
+      "accountEnabled": true,
+      "manager": "Miriam Graves",
+      "groups": [
+        "All Employees",
+        "Finance"
+      ],
+      "skuIds": [
+        "05e9a617-0261-4cee-bb44-138d3ef5d965"
+      ],
+      "lastSignInDaysAgo": 45
+    },
+    {
+      "id": "3f2b1a90-0020-4a11-9c3e-a1b2c3d40020",
+      "displayName": "Irvin Sayers",
+      "userPrincipalName": "irvin.sayers@contoso.com",
+      "department": "Sales",
+      "jobTitle": "Regional Manager",
+      "accountEnabled": true,
+      "manager": "Nestor Wilke",
+      "groups": [
+        "All Employees",
+        "Sales",
+        "Power BI Authors"
+      ],
+      "skuIds": [
+        "06ebc4ee-1bb5-47dd-8120-11324bc54e06",
+        "f8a1db68-be16-40ed-86d5-cb42ce701560"
+      ],
+      "lastSignInDaysAgo": 118
+    },
+    {
+      "id": "3f2b1a90-0021-4a11-9c3e-a1b2c3d40021",
+      "displayName": "Lee Gu",
+      "userPrincipalName": "lee.gu@contoso.com",
+      "department": "Engineering",
+      "jobTitle": "Data Engineer",
+      "accountEnabled": true,
+      "manager": "Diego Siciliani",
+      "groups": [
+        "All Employees",
+        "Engineering",
+        "Power BI Authors"
+      ],
+      "skuIds": [
+        "06ebc4ee-1bb5-47dd-8120-11324bc54e06",
+        "f8a1db68-be16-40ed-86d5-cb42ce701560"
+      ],
+      "lastSignInDaysAgo": 204
+    },
+    {
+      "id": "3f2b1a90-0022-4a11-9c3e-a1b2c3d40022",
+      "displayName": "Alland Deyoung",
+      "userPrincipalName": "alland.deyoung@contoso.com",
+      "department": "Operations",
+      "jobTitle": "Logistics Analyst",
+      "accountEnabled": true,
+      "manager": "Johanna Lorenz",
+      "groups": [
+        "All Employees",
+        "Operations"
+      ],
+      "skuIds": [
+        "05e9a617-0261-4cee-bb44-138d3ef5d965"
+      ],
+      "lastSignInDaysAgo": 156
+    },
+    {
+      "id": "3f2b1a90-0023-4a11-9c3e-a1b2c3d40023",
+      "displayName": "Cameron White",
+      "userPrincipalName": "cameron.white@contoso.com",
+      "department": "Marketing",
+      "jobTitle": "Designer (contract, ended)",
+      "accountEnabled": false,
+      "manager": "Lynne Robbins",
+      "groups": [
+        "All Employees",
+        "Marketing"
+      ],
+      "skuIds": [
+        "06ebc4ee-1bb5-47dd-8120-11324bc54e06"
+      ],
+      "lastSignInDaysAgo": 287
+    },
+    {
+      "id": "3f2b1a90-0024-4a11-9c3e-a1b2c3d40024",
+      "displayName": "Bianca Pisani",
+      "userPrincipalName": "bianca.pisani@contoso.com",
+      "department": "Finance",
+      "jobTitle": "Analyst (left the company)",
+      "accountEnabled": false,
+      "manager": "Miriam Graves",
+      "groups": [
+        "All Employees",
+        "Finance"
+      ],
+      "skuIds": [
+        "06ebc4ee-1bb5-47dd-8120-11324bc54e06",
+        "f8a1db68-be16-40ed-86d5-cb42ce701560"
+      ],
+      "lastSignInDaysAgo": 341
+    },
+    {
+      "id": "3f2b1a90-0025-4a11-9c3e-a1b2c3d40025",
+      "displayName": "Svc-BackupAgent",
+      "userPrincipalName": "svc-backupagent@contoso.com",
+      "department": "IT",
+      "jobTitle": "Service account",
+      "accountEnabled": true,
+      "manager": null,
+      "groups": [
+        "Service Accounts"
+      ],
+      "skuIds": [
+        "05e9a617-0261-4cee-bb44-138d3ef5d965"
+      ],
+      "lastSignInDaysAgo": null
+    }
+  ]
+}

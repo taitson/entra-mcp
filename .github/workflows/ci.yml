@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # 3.11 is the floor declared in pyproject; 3.13 catches deprecations early.
+        python: ["3.11", "3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install
+        run: uv pip install --system -e ".[dev]"
+
+      - name: Lint
+        run: ruff check .
+
+      # No secrets, no tenant, no network: the fixture backend is what makes
+      # this possible, and it is why CI can run on every push from a fork.
+      - name: Test
+        run: pytest -q
+
+      - name: The scopes command must work — it is how operators build the app registration
+        run: entra-mcp scopes
