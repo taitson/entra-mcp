@@ -9,6 +9,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         # 3.11 is the floor declared in pyproject; 3.13 catches deprecations early.
         python: ["3.11", "3.12", "3.13"]
@@ -16,12 +17,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: astral-sh/setup-uv@v5
+      # setup-python rather than the runner's system interpreter: the latter is
+      # externally managed (PEP 668) and refuses a plain `pip install`.
+      - uses: actions/setup-python@v5
         with:
-          enable-cache: true
+          python-version: ${{ matrix.python }}
+          cache: pip
 
       - name: Install
-        run: uv pip install --system -e ".[dev]"
+        run: pip install -e ".[dev]"
 
       - name: Lint
         run: ruff check .
